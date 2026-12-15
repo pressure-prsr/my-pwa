@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CuanFlow — Dashboard Produktivitas & Motivasi Penghasilan</title>
+  <meta name="theme-color" content="#059669" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CuanFlow" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23059669'/%3E%3Cpath d='M128 352l96-96 64 64 96-128' fill='none' stroke='%23ffffff' stroke-width='40' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M320 192h64v64' fill='none' stroke='%23ffffff' stroke-width='40' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23059669'/%3E%3Cpath d='M128 352l96-96 64 64 96-128' fill='none' stroke='%23ffffff' stroke-width='40' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M320 192h64v64' fill='none' stroke='%23ffffff' stroke-width='40' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.4); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 antialiased">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Navigation & Header -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+        <!-- Brand & Level -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-sm">
+            <i data-lucide="trending-up" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg font-bold tracking-tight">CuanFlow</h1>
+              <span id="header-level-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">Lv. 1</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span id="header-xp-text">0 / 500 XP</span>
+              <div class="w-20 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                <div id="header-xp-bar" class="h-full bg-amber-500 transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btn-install-pwa" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-semibold shadow-sm transition">
+            <i data-lucide="smartphone" class="w-4 h-4"></i>
+            <span>Install App</span>
+          </button>
+          <button id="btn-quick-income" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium shadow-sm transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Catat Penghasilan</span>
+          </button>
+          <button id="btn-quick-task" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs sm:text-sm font-medium shadow-sm transition">
+            <i data-lucide="check-square" class="w-4 h-4"></i>
+            <span>Tugas Baru</span>
+          </button>
+          <button id="btn-sound-toggle" title="Suara Notifikasi" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-theme-toggle" title="Ganti Tema" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <i data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-settings-modal" title="Backup & Pengaturan" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <nav class="flex gap-1 overflow-x-auto pb-0 -mb-px" aria-label="Navigasi Utama">
+        <button data-tab="overview" class="nav-tab active flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 border-emerald-600 text-emerald-600 dark:text-emerald-400 dark:border-emerald-400 whitespace-nowrap transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Ringkasan</span>
+        </button>
+        <button data-tab="income" class="nav-tab flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap transition">
+          <i data-lucide="wallet" class="w-4 h-4"></i>
+          <span>Penghasilan & Proyeksi</span>
+        </button>
+        <button data-tab="productivity" class="nav-tab flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap transition">
+          <i data-lucide="timer" class="w-4 h-4"></i>
+          <span>Tugas & Fokus</span>
+        </button>
+        <button data-tab="habits" class="nav-tab flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap transition">
+          <i data-lucide="flame" class="w-4 h-4"></i>
+          <span>Kebiasaan & Pengingat</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Motivation & Daily Reminder Banner -->
+    <section class="rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-700 text-white p-5 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="space-y-1 max-w-2xl">
+        <div class="flex items-center gap-2 text-emerald-100 text-xs font-semibold uppercase tracking-wider">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span>Motivasi Hari Ini</span>
+          <span class="px-2 py-0.5 rounded-full bg-white/20 text-white" id="streak-pill">🔥 0 Hari Streak</span>
+        </div>
+        <p id="daily-quote" class="text-base sm:text-lg font-semibold leading-snug">
+          "Disiplin kecil yang dilakukan setiap hari akan menghasilkan kebebasan finansial yang besar di masa depan."
+        </p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-next-quote" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-medium backdrop-blur transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>Ganti Kutipan</span>
+        </button>
+        <button id="btn-checkin-today" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-bold shadow-sm transition">
+          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+          <span>Check-in Produktif</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 1: RINGKASAN (OVERVIEW) -->
+    <section id="tab-overview" class="tab-panel active space-y-6">
+      <!-- 4 KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- KPI 1: Penghasilan Bulan Ini -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Penghasilan Bulan Ini</span>
+            <span class="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400">
+              <i data-lucide="banknote" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpi-income" class="text-2xl font-bold tracking-tight">Rp 0</span>
+          </div>
+          <div class="mt-3 space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-500 dark:text-slate-400">Target: <span id="kpi-target-label" class="font-medium text-slate-700 dark:text-slate-300">Rp 0</span></span>
+              <span id="kpi-target-pct" class="font-semibold text-emerald-600 dark:text-emerald-400">0%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div id="kpi-target-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI 2: Tugas Selesai -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Penyelesaian Tugas</span>
+            <span class="p-2 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpi-tasks" class="text-2xl font-bold tracking-tight">0 / 0</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">selesai</span>
+          </div>
+          <p id="kpi-tasks-sub" class="mt-3 text-xs text-slate-500 dark:text-slate-400">0 tugas prioritas tinggi tersisa</p>
+        </div>
+
+        <!-- KPI 3: Jam Fokus -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Deep Work</span>
+            <span class="p-2 rounded-lg bg-violet-50 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400">
+              <i data-lucide="clock" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpi-focus-hours" class="text-2xl font-bold tracking-tight">0 jam</span>
+            <span id="kpi-focus-sessions" class="text-xs text-slate-500 dark:text-slate-400">(0 sesi)</span>
+          </div>
+          <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">Akumulasi sesi fokus Pomodoro Anda</p>
+        </div>
+
+        <!-- KPI 4: Nilai Produktivitas / Jam -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Nilai Waktu / Jam</span>
+            <span class="p-2 rounded-lg bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400">
+              <i data-lucide="award" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpi-hourly-rate" class="text-2xl font-bold tracking-tight">Rp 0</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">/jam</span>
+          </div>
+          <p id="kpi-daily-needed" class="mt-3 text-xs text-amber-600 dark:text-amber-400 font-medium">Butuh Rp 0/hari untuk capai target</p>
+        </div>
+      </div>
+
+      <!-- Target Action Bar -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="p-2.5 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 shrink-0">
+            <i data-lucide="target" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-semibold">Status Target Penghasilan Bulanan</h2>
+            <p id="target-motivation-msg" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Anda perlu mengumpulkan sisa target bulan ini. Terus fokus pada tugas bernilai tinggi!
+            </p>
+          </div>
+        </div>
+        <button id="btn-edit-target" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold shrink-0 transition">
+          <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+          <span>Atur Target</span>
+        </button>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Main Trend Chart -->
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-sm font-semibold">Tren Penghasilan & Aktivitas</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Perbandingan pemasukan harian dan jam fokus</p>
+            </div>
+            <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-xs font-medium">
+              <button data-range="7" class="chart-range-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white transition">7 Hari</button>
+              <button data-range="14" class="chart-range-btn px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">14 Hari</button>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Category Breakdown Chart -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="mb-4">
+            <h3 class="text-sm font-semibold">Sumber Penghasilan</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Distribusi berdasarkan kategori</p>
+          </div>
+          <div class="relative h-72">
+            <canvas id="categoryChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PENGHASILAN & PROYEKSI -->
+    <section id="tab-income" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Add Income Form + What-If Simulator -->
+        <div class="space-y-6">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <h3 class="text-sm font-semibold mb-4 flex items-center gap-2">
+              <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-500"></i>
+              <span>Tambah Catatan Penghasilan</span>
+            </h3>
+            <form id="form-income" class="space-y-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Sumber / Deskripsi</label>
+                <input id="inc-desc" type="text" required placeholder="Contoh: Desain Web Klien A" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Nominal (Rp)</label>
+                  <input id="inc-amount" type="number" min="1000" step="1000" required placeholder="500000" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Tanggal</label>
+                  <input id="inc-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Kategori</label>
+                <select id="inc-cat" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="Freelance">Freelance / Proyek</option>
+                  <option value="Gaji">Gaji / Pekerjaan Utama</option>
+                  <option value="Bisnis">Bisnis / Jualan</option>
+                  <option value="Pasif">Investasi / Pasif</option>
+                  <option value="Lainnya">Lainnya</option>
+                </select>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+                Simpan Penghasilan (+50 XP)
+              </button>
+            </form>
+          </div>
+
+          <!-- What-If Simulator -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div>
+              <h3 class="text-sm font-semibold flex items-center gap-2">
+                <i data-lucide="calculator" class="w-4 h-4 text-amber-500"></i>
+                <span>Simulator Potensi Penghasilan</span>
+              </h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Lihat dampak konsistensi jam produktif Anda</p>
+            </div>
+            <div class="space-y-3">
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-600 dark:text-slate-400">Jam Produktif / Hari</span>
+                  <span id="sim-hours-val" class="font-semibold text-emerald-600">4 jam</span>
+                </div>
+                <input id="sim-hours" type="range" min="1" max="12" value="4" class="w-full accent-emerald-600" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-600 dark:text-slate-400">Nilai per Jam (Rp)</span>
+                  <span id="sim-rate-val" class="font-semibold text-emerald-600">Rp 100.000</span>
+                </div>
+                <input id="sim-rate" type="range" min="25000" max="500000" step="25000" value="100000" class="w-full accent-emerald-600" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-600 dark:text-slate-400">Hari Kerja / Bulan</span>
+                  <span id="sim-days-val" class="font-semibold text-emerald-600">22 hari</span>
+                </div>
+                <input id="sim-days" type="range" min="5" max="30" value="22" class="w-full accent-emerald-600" />
+              </div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900 space-y-1">
+              <div class="flex justify-between items-center text-xs text-emerald-800 dark:text-emerald-300">
+                <span>Potensi Bulanan:</span>
+                <span id="sim-monthly" class="text-base font-bold">Rp 8.800.000</span>
+              </div>
+              <div class="flex justify-between items-center text-xs text-emerald-700 dark:text-emerald-400">
+                <span>Potensi Tahunan:</span>
+                <span id="sim-yearly" class="font-semibold">Rp 105.600.000</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Income History Table -->
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-sm font-semibold">Riwayat Pemasukan</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Total terfilter: <span id="inc-filtered-total" class="font-semibold text-emerald-600 dark:text-emerald-400">Rp 0</span></p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <input id="inc-search" type="text" placeholder="Cari transaksi..." class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <select id="inc-filter-cat" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="ALL">Semua Kategori</option>
+                <option value="Freelance">Freelance</option>
+                <option value="Gaji">Gaji</option>
+                <option value="Bisnis">Bisnis</option>
+                <option value="Pasif">Pasif</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
+            </div>
+          </div>
+          <div class="overflow-x-auto flex-1">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+                  <th class="py-2.5 px-3 font-medium">Tanggal</th>
+                  <th class="py-2.5 px-3 font-medium">Deskripsi</th>
+                  <th class="py-2.5 px-3 font-medium">Kategori</th>
+                  <th class="py-2.5 px-3 font-medium text-right">Nominal</th>
+                  <th class="py-2.5 px-3 font-medium text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="income-table-body" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TUGAS & FOKUS (PRODUCTIVITY & POMODORO) -->
+    <section id="tab-productivity" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Pomodoro Deep Work Timer -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col items-center text-center space-y-5">
+          <div class="w-full flex items-center justify-between">
+            <h3 class="text-sm font-semibold flex items-center gap-2">
+              <i data-lucide="timer" class="w-4 h-4 text-violet-500"></i>
+              <span>Timer Deep Work</span>
+            </h3>
+            <span id="pomo-mode-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">Fokus</span>
+          </div>
+
+          <!-- Preset Buttons -->
+          <div class="flex gap-1.5 w-full bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs font-medium">
+            <button data-pomo="25" data-label="Fokus" class="pomo-preset flex-1 py-1.5 rounded-lg bg-white dark:bg-slate-700 shadow-sm transition">25m Fokus</button>
+            <button data-pomo="5" data-label="Istirahat" class="pomo-preset flex-1 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 transition">5m Rehat</button>
+            <button data-pomo="50" data-label="Deep Work" class="pomo-preset flex-1 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 transition">50m Pro</button>
+          </div>
+
+          <!-- Circular / Big Time Display -->
+          <div class="py-4">
+            <div id="pomo-display" class="text-5xl font-extrabold tracking-tight tabular-nums text-slate-900 dark:text-white">25:00</div>
+            <p id="pomo-status-text" class="text-xs text-slate-500 dark:text-slate-400 mt-2">Selesaikan 1 sesi fokus untuk +40 XP</p>
+          </div>
+
+          <div class="flex items-center gap-3 w-full">
+            <button id="pomo-start" class="flex-1 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-1.5">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              <span>Mulai</span>
+            </button>
+            <button id="pomo-reset" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-medium transition">
+              Reset
+            </button>
+          </div>
+
+          <div class="w-full pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span>Sesi hari ini: <strong id="pomo-today-count" class="text-slate-800 dark:text-slate-200">0</strong></span>
+            <button id="pomo-log-manual" class="text-violet-600 dark:text-violet-400 hover:underline font-medium">+ Catat 1 Sesi Manual</button>
+          </div>
+        </div>
+
+        <!-- Task Manager -->
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold">Daftar Tugas Berdampak Tinggi</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Selesaikan tugas untuk mendapatkan XP & menjaga momentum</p>
+            </div>
+            <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-xs font-medium">
+              <button data-tfilter="ALL" class="task-filter-btn px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 shadow-sm">Semua</button>
+              <button data-tfilter="ACTIVE" class="task-filter-btn px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400">Aktif</button>
+              <button data-tfilter="DONE" class="task-filter-btn px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400">Selesai</button>
+            </div>
+          </div>
+
+          <!-- Add Task Form -->
+          <form id="form-task" class="flex flex-col sm:flex-row gap-2">
+            <input id="task-title" type="text" required placeholder="Tulis tugas produktif berikutnya..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <select id="task-priority" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Tinggi">🔥 Prioritas Tinggi</option>
+              <option value="Sedang" selected>⚡ Prioritas Sedang</option>
+              <option value="Rendah">📌 Prioritas Rendah</option>
+            </select>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shrink-0 transition">
+              Tambah
+            </button>
+          </form>
+
+          <!-- Task List -->
+          <ul id="task-list" class="divide-y divide-slate-100 dark:divide-slate-800 flex-1 overflow-y-auto max-h-96"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: KEBIASAAN & PENGINGAT -->
+    <section id="tab-habits" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Habit Tracker -->
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold">Pelacak Kebiasaan Mingguan</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Klik kotak hari untuk menandai kebiasaan yang sudah Anda jalankan (+15 XP)</p>
+            </div>
+          </div>
+
+          <form id="form-habit" class="flex gap-2">
+            <input id="habit-name" type="text" required placeholder="Tambah kebiasaan baru (misal: Baca buku bisnis 20 menit)..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shrink-0 transition">
+              Tambah
+            </button>
+          </form>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+                  <th class="py-2 px-2 font-medium">Kebiasaan</th>
+                  <th class="py-2 px-1 text-center font-medium">Sen</th>
+                  <th class="py-2 px-1 text-center font-medium">Sel</th>
+                  <th class="py-2 px-1 text-center font-medium">Rab</th>
+                  <th class="py-2 px-1 text-center font-medium">Kam</th>
+                  <th class="py-2 px-1 text-center font-medium">Jum</th>
+                  <th class="py-2 px-1 text-center font-medium">Sab</th>
+                  <th class="py-2 px-1 text-center font-medium">Min</th>
+                  <th class="py-2 px-2 text-center font-medium">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="habit-table-body" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Reminders Panel -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-semibold flex items-center gap-2">
+                <i data-lucide="bell-ring" class="w-4 h-4 text-amber-500"></i>
+                <span>Pengingat Produktif</span>
+              </h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Pengingat otomatis saat dashboard terbuka</p>
+            </div>
+            <button id="btn-test-reminder" class="text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline">Uji Alarm</button>
+          </div>
+
+          <form id="form-reminder" class="space-y-2">
+            <div class="flex gap-2">
+              <input id="rem-time" type="time" required class="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input id="rem-text" type="text" required placeholder="Pesan pengingat..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <button type="submit" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-semibold transition">
+              + Tambah Pengingat
+            </button>
+          </form>
+
+          <ul id="reminder-list" class="space-y-2 max-h-80 overflow-y-auto"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Edit Target -->
+  <div id="modal-target" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Atur Target Penghasilan Bulanan</h3>
+        <button data-close-modal="modal-target" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="form-target" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Target Bulanan (Rp)</label>
+          <input id="input-monthly-target" type="number" min="100000" step="100000" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" data-close-modal="modal-target" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Simpan Target</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Settings / Backup / Reset -->
+  <div id="modal-settings" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Backup & Pengaturan Data</h3>
+        <button data-close-modal="modal-settings" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        Semua data tersimpan otomatis di browser Anda. Anda dapat mengekspor data sebagai cadangan atau memuat ulang data contoh.
+      </p>
+      <div class="space-y-2.5">
+        <button id="btn-export-json" class="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold flex items-center justify-center gap-2 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Ekspor Data (JSON)</span>
+        </button>
+        <label class="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>Impor Data (JSON)</span>
+          <input id="input-import-json" type="file" accept=".json" class="hidden" />
+        </label>
+        <button id="btn-reset-demo" class="w-full py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-950/70 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center justify-center gap-2 transition">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span>Reset ke Data Awal</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Utilities ---
+    const formatRp = (num) => {
+      const n = Number(num) || 0;
+      return 'Rp ' + Math.round(n).toLocaleString('id-ID');
+    };
+
+    const todayStr = () => {
+      const d = new Date();
+      return d.toISOString().split('T')[0];
+    };
+
+    const daysAgoStr = (days) => {
+      const d = new Date();
+      d.setDate(d.getDate() - days);
+      return d.toISOString().split('T')[0];
+    };
+
+    const STORAGE_KEY = 'cuanflow_dashboard_v1';
+
+    const QUOTES = [
+      '"Disiplin kecil yang dilakukan setiap hari akan menghasilkan kebebasan finansial yang besar di masa depan."',
+      '"Jangan menunggu motivasi datang; mulailah bekerja selama 5 menit, dan motivasi akan menyusul."',
+      '"Penghasilan Anda berbanding lurus dengan nilai masalah yang berhasil Anda selesaikan hari ini."',
+      '"Fokus pada satu tugas bernilai tinggi jauh lebih menguntungkan daripada sibuk dengan sepuluh hal sepele."',
+      '"Setiap jam deep work adalah investasi langsung ke rekening masa depan Anda."',
+      '"Konsistensi mengalahkan intensitas. Menangkan hari ini, satu sesi fokus pada satu waktu."'
+    ];
+
+    function getDefaultState() {
+      return {
+        theme: 'light',
+        soundEnabled: true,
+        xp: 240,
+        streak: 5,
+        lastCheckin: daysAgoStr(1),
+        quoteIdx: 0,
+        monthlyTarget: 15000000,
+        focusLogs: [
+          { date: daysAgoStr(6), hours: 3.0 },
+          { date: daysAgoStr(5), hours: 4.5 },
+          { date: daysAgoStr(4), hours: 2.5 },
+          { date: daysAgoStr(3), hours: 5.0 },
+          { date: daysAgoStr(2), hours: 3.5 },
+          { date: daysAgoStr(1), hours: 4.0 },
+          { date: todayStr(), hours: 1.5 }
+        ],
+        pomoTodayCount: 3,
+        incomes: [
+          { id: 1, date: daysAgoStr(6), desc: 'Proyek Landing Page Klien', cat: 'Freelance', amount: 2500000 },
+          { id: 2, date: daysAgoStr(4), desc: 'Gaji Pokok Bulanan', cat: 'Gaji', amount: 6500000 },
+          { id: 3, date: daysAgoStr(2), desc: 'Penjualan Produk Digital', cat: 'Bisnis', amount: 1200000 },
+          { id: 4, date: daysAgoStr(1), desc: 'Dividen & Imbal Hasil', cat: 'Pasif', amount: 450000 },
+          { id: 5, date: todayStr(), desc: 'Konsultasi Desain UI/UX', cat: 'Freelance', amount: 1500000 }
+        ],
+        tasks: [
+          { id: 101, title: 'Follow-up 3 prospek klien potensial', priority: 'Tinggi', done: false },
+          { id: 102, title: 'Selesaikan revisi desain halaman utama', priority: 'Tinggi', done: true },
+          { id: 103, title: 'Upload konten portofolio terbaru', priority: 'Sedang', done: false },
+          { id: 104, title: 'Rekap arus kas mingguan', priority: 'Rendah', done: false }
+        ],
+        habits: [
+          { id: 201, name: 'Deep Work 2 Jam Tanpa Distraksi', days: [true, true, true, true, true, false, false] },
+          { id: 202, name: 'Cari Peluang / Follow-up Klien', days: [true, false, true, true, false, false, false] },
+          { id: 203, name: 'Upgrade Skill 30 Menit', days: [true, true, false, true, true, false, false] },
+          { id: 204, name: 'Catat Pemasukan & Evaluasi', days: [true, true, true, true, true, false, false] }
+        ],
+        reminders: [
+          { id: 301, time: '09:00', text: 'Mulai sesi Deep Work pertama! Matikan notifikasi HP.', active: true },
+          { id: 302, time: '14:00', text: 'Cek progres target penghasilan & follow-up klien.', active: true },
+          { id: 303, time: '20:00', text: 'Evaluasi tugas hari ini dan siapkan rencana besok.', active: true }
+        ]
+      };
+    }
+
+    let state = loadState();
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return { ...getDefaultState(), ...parsed };
+        }
+      } catch (e) {}
+      return getDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // --- Audio (Web Audio API Chime) ---
+    function playChime() {
+      if (!state.soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.12);
+          gain.gain.setValueAtTime(0.12, now + i * 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.4);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.12);
+          osc.stop(now + i * 0.12 + 0.42);
+        });
+      } catch (e) {}
+    }
+
+    // --- Toast Notification ---
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'success'
+        ? 'bg-emerald-600 text-white'
+        : type === 'info'
+          ? 'bg-slate-800 text-white dark:bg-slate-700'
+          : 'bg-amber-500 text-slate-950';
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transform transition-all duration-300 ${colors}`;
+      el.innerHTML = `<span>${msg}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function addXP(amount, reason) {
+      const oldLevel = Math.floor(state.xp / 500) + 1;
+      state.xp += amount;
+      const newLevel = Math.floor(state.xp / 500) + 1;
+      saveState();
+      renderHeader();
+      if (newLevel > oldLevel) {
+        playChime();
+        if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
+        showToast(`🎉 Naik ke Level ${newLevel}! (${reason})`, 'success');
+      }
+    }
+
+    // --- Theme ---
+    function applyTheme() {
+      const html = document.documentElement;
+      if (state.theme === 'dark') html.classList.add('dark');
+      else html.classList.remove('dark');
+      const btn = document.getElementById('btn-theme-toggle');
+      btn.innerHTML = state.theme === 'dark' ? '<i data-lucide="sun" class="w-4 h-4"></i>' : '<i data-lucide="moon" class="w-4 h-4"></i>';
+      lucide.createIcons();
+    }
+
+    // --- Navigation Tabs ---
+    let activeTab = 'overview';
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.classList.toggle('active', isActive);
+        btn.classList.toggle('border-emerald-600', isActive);
+        btn.classList.toggle('text-emerald-600', isActive);
+        btn.classList.toggle('dark:text-emerald-400', isActive);
+        btn.classList.toggle('dark:border-emerald-400', isActive);
+        btn.classList.toggle('border-transparent', !isActive);
+        btn.classList.toggle('text-slate-500', !isActive);
+      });
+      if (tabName === 'overview') renderCharts();
+    }
+
+    // --- Render Header & Quote ---
+    function renderHeader() {
+      const level = Math.floor(state.xp / 500) + 1;
+      const xpInLevel = state.xp % 500;
+      document.getElementById('header-level-badge').textContent = `Lv. ${level}`;
+      document.getElementById('header-xp-text').textContent = `${xpInLevel} / 500 XP`;
+      document.getElementById('header-xp-bar').style.width = `${(xpInLevel / 500) * 100}%`;
+      document.getElementById('streak-pill').textContent = `🔥 ${state.streak} Hari Streak`;
+      document.getElementById('daily-quote').textContent = QUOTES[state.quoteIdx % QUOTES.length];
+
+      const soundBtn = document.getElementById('btn-sound-toggle');
+      soundBtn.innerHTML = state.soundEnabled ? '<i data-lucide="volume-2" class="w-4 h-4"></i>' : '<i data-lucide="volume-x" class="w-4 h-4"></i>';
+      lucide.createIcons();
+    }
+
+    // --- Render Overview KPIs ---
+    function renderKPIs() {
+      const now = new Date();
+      const curMonth = now.getMonth();
+      const curYear = now.getFullYear();
+
+      const monthIncomes = state.incomes.filter(i => {
+        const d = new Date(i.date + 'T00:00:00');
+        return d.getMonth() === curMonth && d.getFullYear() === curYear;
+      });
+      const totalIncome = monthIncomes.reduce((s, i) => s + Number(i.amount), 0);
+      const target = Math.max(1, Number(state.monthlyTarget));
+      const pct = Math.min(100, Math.round((totalIncome / target) * 100));
+
+      document.getElementById('kpi-income').textContent = formatRp(totalIncome);
+      document.getElementById('kpi-target-label').textContent = formatRp(target);
+      document.getElementById('kpi-target-pct').textContent = `${pct}%`;
+      document.getElementById('kpi-target-bar').style.width = `${pct}%`;
+
+      // Tasks
+      const doneTasks = state.tasks.filter(t => t.done).length;
+      const totalTasks = state.tasks.length;
+      const highActive = state.tasks.filter(t => !t.done && t.priority === 'Tinggi').length;
+      document.getElementById('kpi-tasks').textContent = `${doneTasks} / ${totalTasks}`;
+      document.getElementById('kpi-tasks-sub').textContent = highActive > 0
+        ? `${highActive} tugas prioritas tinggi tersisa`
+        : 'Semua tugas prioritas tinggi beres!';
+
+      // Focus Hours
+      const totalHours = state.focusLogs.reduce((s, l) => s + Number(l.hours), 0);
+      const totalSessions = Math.round(totalHours / 0.42);
+      document.getElementById('kpi-focus-hours').textContent = `${totalHours.toFixed(1)} jam`;
+      document.getElementById('kpi-focus-sessions').textContent = `(${totalSessions} sesi)`;
+
+      // Hourly Rate
+      const hourlyRate = totalHours > 0 ? totalIncome / totalHours : 0;
+      document.getElementById('kpi-hourly-rate').textContent = formatRp(hourlyRate);
+
+      // Daily Needed
+      const daysInMonth = new Date(curYear, curMonth + 1, 0).getDate();
+      const remainingDays = Math.max(1, daysInMonth - now.getDate() + 1);
+      const remainingAmount = Math.max(0, target - totalIncome);
+      const dailyNeeded = remainingAmount / remainingDays;
+
+      document.getElementById('kpi-daily-needed').textContent = remainingAmount > 0
+        ? `Butuh ${formatRp(dailyNeeded)}/hari lagi`
+        : '🎉 Target bulan ini sudah tercapai!';
+
+      document.getElementById('target-motivation-msg').textContent = remainingAmount > 0
+        ? `Kurang ${formatRp(remainingAmount)} lagi untuk mencapai target (${remainingDays} hari tersisa bulan ini).`
+        : `Luar biasa! Anda sudah melampaui target ${formatRp(target)} bulan ini.`;
+    }
+
+    // --- Charts ---
+    let trendChartInst = null;
+    let categoryChartInst = null;
+    let chartRange = 7;
+
+    function renderCharts() {
+      const isDark = state.theme === 'dark';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(148, 163, 184, 0.2)';
+      const textColor = isDark ? '#94a3b8' : '#64748b';
+
+      // Build N-day series
+      const labels = [];
+      const incomeSeries = [];
+      const focusSeries = [];
+      for (let i = chartRange - 1; i >= 0; i--) {
+        const dStr = daysAgoStr(i);
+        const dObj = new Date(dStr + 'T00:00:00');
+        labels.push(dObj.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }));
+        const dayInc = state.incomes
+          .filter(x => x.date === dStr)
+          .reduce((s, x) => s + Number(x.amount), 0);
+        const dayFocus = state.focusLogs
+          .filter(x => x.date === dStr)
+          .reduce((s, x) => s + Number(x.hours), 0);
+        incomeSeries.push(dayInc);
+        focusSeries.push(dayFocus);
+      }
+
+      const ctxTrend = document.getElementById('trendChart').getContext('2d');
+      if (trendChartInst) trendChartInst.destroy();
+      trendChartInst = new Chart(ctxTrend, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Penghasilan (Rp)',
+              data: incomeSeries,
+              backgroundColor: 'rgba(16, 185, 129, 0.8)',
+              borderRadius: 6,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Jam Fokus',
+              data: focusSeries,
+              type: 'line',
+              borderColor: '#8b5cf6',
+              backgroundColor: '#8b5cf6',
+              tension: 0.35,
+              borderWidth: 2.5,
+              pointRadius: 3,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: textColor, boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ctx.datasetIndex === 0
+                  ? `Penghasilan: ${formatRp(ctx.raw)}`
+                  : `Fokus: ${ctx.raw} jam`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
+            y: {
+              position: 'left',
+              grid: { color: gridColor },
+              ticks: {
+                color: textColor,
+                font: { size: 10 },
+                callback: (v) => v >= 1000000 ? (v / 1000000) + 'jt' : (v / 1000) + 'rb'
+              }
+            },
+            y1: {
+              position: 'right',
+              grid: { display: false },
+              min: 0,
+              ticks: { color: textColor, font: { size: 10 }, callback: (v) => v + 'j' }
+            }
+          }
+        }
+      });
+
+      // Category Doughnut
+      const catTotals = {};
+      state.incomes.forEach(i => {
+        catTotals[i.cat] = (catTotals[i.cat] || 0) + Number(i.amount);
+      });
+      const catLabels = Object.keys(catTotals);
+      const catValues = Object.values(catTotals);
+
+      const ctxCat = document.getElementById('categoryChart').getContext('2d');
+      if (categoryChartInst) categoryChartInst.destroy();
+      categoryChartInst = new Chart(ctxCat, {
+        type: 'doughnut',
+        data: {
+          labels: catLabels.length ? catLabels : ['Belum ada data'],
+          datasets: [{
+            data: catValues.length ? catValues : [1],
+            backgroundColor: catValues.length
+              ? ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899']
+              : ['#cbd5e1'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '65%',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: textColor, boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => catValues.length ? `${ctx.label}: ${formatRp(ctx.raw)}` : 'Belum ada data'
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // --- Income Table & Simulator ---
+    function renderIncomes() {
+      const search = document.getElementById('inc-search').value.toLowerCase();
+      const cat = document.getElementById('inc-filter-cat').value;
+      const filtered = state.incomes
+        .filter(i => (cat === 'ALL' || i.cat === cat) && i.desc.toLowerCase().includes(search))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const total = filtered.reduce((s, i) => s + Number(i.amount), 0);
+      document.getElementById('inc-filtered-total').textContent = formatRp(total);
+
+      const tbody = document.getElementById('income-table-body');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">Tidak ada catatan pemasukan yang cocok.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(item => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+          <td class="py-2.5 px-3 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">${item.date}</td>
+          <td class="py-2.5 px-3 font-medium">${escapeHtml(item.desc)}</td>
+          <td class="py-2.5 px-3">
+            <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">${escapeHtml(item.cat)}</span>
+          </td>
+          <td class="py-2.5 px-3 text-right font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">${formatRp(item.amount)}</td>
+          <td class="py-2.5 px-3 text-center">
+            <button data-del-inc="${item.id}" class="p-1 text-slate-400 hover:text-rose-500 transition" title="Hapus">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function updateSimulator() {
+      const h = Number(document.getElementById('sim-hours').value);
+      const r = Number(document.getElementById('sim-rate').value);
+      const d = Number(document.getElementById('sim-days').value);
+      document.getElementById('sim-hours-val').textContent = `${h} jam`;
+      document.getElementById('sim-rate-val').textContent = formatRp(r);
+      document.getElementById('sim-days-val').textContent = `${d} hari`;
+      const monthly = h * r * d;
+      document.getElementById('sim-monthly').textContent = formatRp(monthly);
+      document.getElementById('sim-yearly').textContent = formatRp(monthly * 12);
+    }
+
+    // --- Tasks & Pomodoro ---
+    let taskFilter = 'ALL';
+    function renderTasks() {
+      const filtered = state.tasks.filter(t => {
+        if (taskFilter === 'ACTIVE') return !t.done;
+        if (taskFilter === 'DONE') return t.done;
+        return true;
+      });
+      const ul = document.getElementById('task-list');
+      if (!filtered.length) {
+        ul.innerHTML = `<li class="py-8 text-center text-xs text-slate-400">Belum ada tugas di kategori ini.</li>`;
+        return;
+      }
+
+      const prioBadge = {
+        'Tinggi': 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
+        'Sedang': 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+        'Rendah': 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+      };
+
+      ul.innerHTML = filtered.map(t => `
+        <li class="py-3 flex items-center justify-between gap-3">
+          <label class="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
+            <input type="checkbox" data-toggle-task="${t.id}" ${t.done ? 'checked' : ''} class="w-4 h-4 rounded accent-emerald-600 cursor-pointer shrink-0" />
+            <span class="text-sm truncate ${t.done ? 'line-through text-slate-400' : 'font-medium'}">${escapeHtml(t.title)}</span>
+          </label>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-xs px-2 py-0.5 rounded-full font-medium ${prioBadge[t.priority] || prioBadge['Sedang']}">${t.priority}</span>
+            <button data-del-task="${t.id}" class="p-1 text-slate-400 hover:text-rose-500 transition">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </li>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    // Pomodoro State
+    let pomoSeconds = 25 * 60;
+    let pomoDuration = 25 * 60;
+    let pomoRunning = false;
+    let pomoTimer = null;
+    let pomoMode = 'Fokus';
+
+    function renderPomo() {
+      const m = String(Math.floor(pomoSeconds / 60)).padStart(2, '0');
+      const s = String(pomoSeconds % 60).padStart(2, '0');
+      document.getElementById('pomo-display').textContent = `${m}:${s}`;
+      document.getElementById('pomo-mode-badge').textContent = pomoMode;
+      document.getElementById('pomo-today-count').textContent = state.pomoTodayCount;
+
+      const btn = document.getElementById('pomo-start');
+      btn.innerHTML = pomoRunning
+        ? '<i data-lucide="pause" class="w-4 h-4"></i><span>Jeda</span>'
+        : '<i data-lucide="play" class="w-4 h-4"></i><span>Mulai</span>';
+      lucide.createIcons();
+    }
+
+    function logFocusSession(hours) {
+      const tStr = todayStr();
+      const existing = state.focusLogs.find(l => l.date === tStr);
+      if (existing) existing.hours = Number((existing.hours + hours).toFixed(2));
+      else state.focusLogs.push({ date: tStr, hours });
+      state.pomoTodayCount += 1;
+      saveState();
+      renderKPIs();
+      renderCharts();
+      renderPomo();
+    }
+
+    // --- Habits & Reminders ---
+    function renderHabits() {
+      const tbody = document.getElementById('habit-table-body');
+      if (!state.habits.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-xs text-slate-400">Belum ada kebiasaan. Tambahkan di atas!</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.habits.map(h => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="py-2.5 px-2 font-medium text-xs sm:text-sm">${escapeHtml(h.name)}</td>
+          ${h.days.map((done, idx) => `
+            <td class="py-2.5 px-1 text-center">
+              <button data-habit-id="${h.id}" data-day-idx="${idx}" class="w-7 h-7 rounded-lg border transition flex items-center justify-center mx-auto ${done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-200 dark:border-slate-700 hover:border-emerald-400'}">
+                ${done ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+              </button>
+            </td>
+          `).join('')}
+          <td class="py-2.5 px-2 text-center">
+            <button data-del-habit="${h.id}" class="p-1 text-slate-400 hover:text-rose-500 transition">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function renderReminders() {
+      const ul = document.getElementById('reminder-list');
+      if (!state.reminders.length) {
+        ul.innerHTML = `<li class="py-4 text-center text-xs text-slate-400">Belum ada pengingat.</li>`;
+        return;
+      }
+      ul.innerHTML = state.reminders
+        .sort((a, b) => a.time.localeCompare(b.time))
+        .map(r => `
+          <li class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex items-start justify-between gap-2">
+            <div class="flex items-start gap-2.5">
+              <input type="checkbox" data-toggle-rem="${r.id}" ${r.active ? 'checked' : ''} class="mt-1 accent-emerald-600 cursor-pointer" />
+              <div>
+                <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">${r.time}</span>
+                <p class="text-xs ${r.active ? 'text-slate-700 dark:text-slate-200' : 'line-through text-slate-400'}">${escapeHtml(r.text)}</p>
+              </div>
+            </div>
+            <button data-del-rem="${r.id}" class="text-slate-400 hover:text-rose-500 p-0.5">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </li>
+        `).join('');
+      lucide.createIcons();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // --- Event Listeners ---
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('inc-date').value = todayStr();
+      applyTheme();
+      renderHeader();
+      renderKPIs();
+      renderCharts();
+      renderIncomes();
+      updateSimulator();
+      renderTasks();
+      renderPomo();
+      renderHabits();
+      renderReminders();
+
+      // Nav tabs
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Quick actions
+      document.getElementById('btn-quick-income').addEventListener('click', () => {
+        switchTab('income');
+        document.getElementById('inc-desc').focus();
+      });
+      document.getElementById('btn-quick-task').addEventListener('click', () => {
+        switchTab('productivity');
+        document.getElementById('task-title').focus();
+      });
+
+      // Theme & Sound
+      document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        saveState();
+        applyTheme();
+        if (activeTab === 'overview') renderCharts();
+      });
+      document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        saveState();
+        renderHeader();
+        showToast(state.soundEnabled ? 'Suara notifikasi aktif' : 'Suara notifikasi dimatikan', 'info');
+      });
+
+      // Quotes & Check-in
+      document.getElementById('btn-next-quote').addEventListener('click', () => {
+        state.quoteIdx = (state.quoteIdx + 1) % QUOTES.length;
+        saveState();
+        renderHeader();
+      });
+      document.getElementById('btn-checkin-today').addEventListener('click', () => {
+        const t = todayStr();
+        if (state.lastCheckin === t) {
+          showToast('Anda sudah check-in hari ini! Tetap semangat!', 'info');
+          return;
+        }
+        state.lastCheckin = t;
+        state.streak += 1;
+        playChime();
+        if (typeof confetti === 'function') confetti({ particleCount: 50, spread: 50, origin: { y: 0.6 } });
+        addXP(30, 'Check-in Harian');
+        showToast(`🔥 Streak bertambah jadi ${state.streak} hari! (+30 XP)`);
+      });
+
+      // Chart range toggle
+      document.querySelectorAll('.chart-range-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          chartRange = Number(btn.dataset.range);
+          document.querySelectorAll('.chart-range-btn').forEach(b => {
+            b.classList.remove('bg-white', 'dark:bg-slate-700', 'shadow-sm', 'text-slate-900', 'dark:text-white');
+            b.classList.add('text-slate-500', 'dark:text-slate-400');
+          });
+          btn.classList.add('bg-white', 'dark:bg-slate-700', 'shadow-sm', 'text-slate-900', 'dark:text-white');
+          btn.classList.remove('text-slate-500', 'dark:text-slate-400');
+          renderCharts();
+        });
+      });
+
+      // Modals
+      const openModal = (id) => {
+        const m = document.getElementById(id);
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      };
+      const closeModal = (id) => {
+        const m = document.getElementById(id);
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      };
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+      });
+      document.getElementById('btn-edit-target').addEventListener('click', () => {
+        document.getElementById('input-monthly-target').value = state.monthlyTarget;
+        openModal('modal-target');
+      });
+      document.getElementById('form-target').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.monthlyTarget = Number(document.getElementById('input-monthly-target').value);
+        saveState();
+        renderKPIs();
+        closeModal('modal-target');
+        showToast('Target penghasilan bulanan diperbarui!');
+      });
+
+      document.getElementById('btn-settings-modal').addEventListener('click', () => openModal('modal-settings'));
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `cuanflow-backup-${todayStr()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Data berhasil diekspor!');
+      });
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const imported = JSON.parse(ev.target.result);
+            state = { ...getDefaultState(), ...imported };
+            saveState();
+            applyTheme();
+            renderHeader();
+            renderKPIs();
+            renderCharts();
+            renderIncomes();
+            renderTasks();
+            renderHabits();
+            renderReminders();
+            closeModal('modal-settings');
+            showToast('Data berhasil diimpor!');
+          } catch (err) {
+            showToast('File JSON tidak valid!', 'warn');
+          }
+        };
+        reader.readAsText(file);
+      });
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        state = getDefaultState();
+        saveState();
+        applyTheme();
+        renderHeader();
+        renderKPIs();
+        renderCharts();
+        renderIncomes();
+        renderTasks();
+        renderHabits();
+        renderReminders();
+        closeModal('modal-settings');
+        showToast('Data dikembalikan ke contoh awal.', 'info');
+      });
+
+      // Income Form & Filters
+      document.getElementById('form-income').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const desc = document.getElementById('inc-desc').value.trim();
+        const amount = Number(document.getElementById('inc-amount').value);
+        const date = document.getElementById('inc-date').value;
+        const cat = document.getElementById('inc-cat').value;
+        if (!desc || amount <= 0) return;
+        state.incomes.push({ id: Date.now(), date, desc, cat, amount });
+        saveState();
+        document.getElementById('inc-desc').value = '';
+        document.getElementById('inc-amount').value = '';
+        renderIncomes();
+        renderKPIs();
+        renderCharts();
+        playChime();
+        addXP(50, 'Catat Penghasilan');
+        showToast(`💰 ${formatRp(amount)} tercatat! (+50 XP)`);
+      });
+
+      document.getElementById('inc-search').addEventListener('input', renderIncomes);
+      document.getElementById('inc-filter-cat').addEventListener('change', renderIncomes);
+      document.getElementById('income-table-body').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-del-inc]');
+        if (!btn) return;
+        const id = Number(btn.dataset.delInc);
+        state.incomes = state.incomes.filter(i => i.id !== id);
+        saveState();
+        renderIncomes();
+        renderKPIs();
+        renderCharts();
+        showToast('Catatan pemasukan dihapus.', 'info');
+      });
+
+      // Simulator sliders
+      ['sim-hours', 'sim-rate', 'sim-days'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateSimulator);
+      });
+
+      // Task Form & List
+      document.getElementById('form-task').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('task-title').value.trim();
+        const priority = document.getElementById('task-priority').value;
+        if (!title) return;
+        state.tasks.unshift({ id: Date.now(), title, priority, done: false });
+        saveState();
+        document.getElementById('task-title').value = '';
+        renderTasks();
+        renderKPIs();
+        showToast('Tugas baru ditambahkan!');
+      });
+
+      document.querySelectorAll('.task-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          taskFilter = btn.dataset.tfilter;
+          document.querySelectorAll('.task-filter-btn').forEach(b => {
+            b.classList.remove('bg-white', 'dark:bg-slate-700', 'shadow-sm');
+            b.classList.add('text-slate-500', 'dark:text-slate-400');
+          });
+          btn.classList.add('bg-white', 'dark:bg-slate-700', 'shadow-sm');
+          btn.classList.remove('text-slate-500', 'dark:text-slate-400');
+          renderTasks();
+        });
+      });
+
+      document.getElementById('task-list').addEventListener('change', (e) => {
+        const cb = e.target.closest('[data-toggle-task]');
+        if (!cb) return;
+        const id = Number(cb.dataset.toggleTask);
+        const task = state.tasks.find(t => t.id === id);
+        if (task) {
+          task.done = cb.checked;
+          saveState();
+          renderTasks();
+          renderKPIs();
+          if (task.done) {
+            playChime();
+            if (typeof confetti === 'function') confetti({ particleCount: 35, spread: 45, origin: { y: 0.7 } });
+            addXP(25, 'Selesaikan Tugas');
+            showToast('Tugas selesai! (+25 XP)');
+          }
+        }
+      });
+
+      document.getElementById('task-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-del-task]');
+        if (!btn) return;
+        const id = Number(btn.dataset.delTask);
+        state.tasks = state.tasks.filter(t => t.id !== id);
+        saveState();
+        renderTasks();
+        renderKPIs();
+      });
+
+      // Pomodoro Controls
+      document.querySelectorAll('.pomo-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (pomoRunning) { clearInterval(pomoTimer); pomoRunning = false; }
+          const mins = Number(btn.dataset.pomo);
+          pomoMode = btn.dataset.label;
+          pomoDuration = mins * 60;
+          pomoSeconds = pomoDuration;
+          document.querySelectorAll('.pomo-preset').forEach(b => {
+            b.classList.remove('bg-white', 'dark:bg-slate-700', 'shadow-sm');
+            b.classList.add('text-slate-500', 'dark:text-slate-400');
+          });
+          btn.classList.add('bg-white', 'dark:bg-slate-700', 'shadow-sm');
+          btn.classList.remove('text-slate-500', 'dark:text-slate-400');
+          renderPomo();
+        });
+      });
+
+      document.getElementById('pomo-start').addEventListener('click', () => {
+        if (pomoRunning) {
+          clearInterval(pomoTimer);
+          pomoRunning = false;
+          renderPomo();
+          return;
+        }
+        pomoRunning = true;
+        renderPomo();
+        pomoTimer = setInterval(() => {
+          if (pomoSeconds > 0) {
+            pomoSeconds -= 1;
+            renderPomo();
+          } else {
+            clearInterval(pomoTimer);
+            pomoRunning = false;
+            playChime();
+            if (pomoMode !== 'Istirahat') {
+              const hrs = pomoDuration / 3600;
+              logFocusSession(hrs);
+              addXP(40, 'Sesi Deep Work');
+              showToast(`⏱️ Sesi ${pomoMode} selesai! (+40 XP)`);
+            } else {
+              showToast('Istirahat selesai! Siap fokus lagi.', 'info');
+            }
+            pomoSeconds = pomoDuration;
+            renderPomo();
+          }
+        }, 1000);
+      });
+
+      document.getElementById('pomo-reset').addEventListener('click', () => {
+        clearInterval(pomoTimer);
+        pomoRunning = false;
+        pomoSeconds = pomoDuration;
+        renderPomo();
+      });
+
+      document.getElementById('pomo-log-manual').addEventListener('click', () => {
+        logFocusSession(0.5);
+        playChime();
+        addXP(40, 'Catat Sesi Fokus');
+        showToast('Sesi fokus 30 menit dicatat! (+40 XP)');
+      });
+
+      // Habits
+      document.getElementById('form-habit').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('habit-name').value.trim();
+        if (!name) return;
+        state.habits.push({ id: Date.now(), name, days: [false, false, false, false, false, false, false] });
+        saveState();
+        document.getElementById('habit-name').value = '';
+        renderHabits();
+        showToast('Kebiasaan baru ditambahkan!');
+      });
+
+      document.getElementById('habit-table-body').addEventListener('click', (e) => {
+        const dayBtn = e.target.closest('[data-habit-id]');
+        if (dayBtn) {
+          const id = Number(dayBtn.dataset.habitId);
+          const idx = Number(dayBtn.dataset.dayIdx);
+          const habit = state.habits.find(h => h.id === id);
+          if (habit) {
+            habit.days[idx] = !habit.days[idx];
+            saveState();
+            renderHabits();
+            if (habit.days[idx]) {
+              addXP(15, 'Kebiasaan Harian');
+              showToast('Kebiasaan tercatat! (+15 XP)');
+            }
+          }
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-habit]');
+        if (delBtn) {
+          const id = Number(delBtn.dataset.delHabit);
+          state.habits = state.habits.filter(h => h.id !== id);
+          saveState();
+          renderHabits();
+        }
+      });
+
+      // Reminders
+      document.getElementById('form-reminder').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const time = document.getElementById('rem-time').value;
+        const text = document.getElementById('rem-text').value.trim();
+        if (!time || !text) return;
+        state.reminders.push({ id: Date.now(), time, text, active: true });
+        saveState();
+        document.getElementById('rem-text').value = '';
+        renderReminders();
+        showToast('Pengingat baru disimpan!');
+      });
+
+      document.getElementById('reminder-list').addEventListener('change', (e) => {
+        const cb = e.target.closest('[data-toggle-rem]');
+        if (!cb) return;
+        const id = Number(cb.dataset.toggleRem);
+        const rem = state.reminders.find(r => r.id === id);
+        if (rem) {
+          rem.active = cb.checked;
+          saveState();
+          renderReminders();
+        }
+      });
+
+      document.getElementById('reminder-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-del-rem]');
+        if (!btn) return;
+        const id = Number(btn.dataset.delRem);
+        state.reminders = state.reminders.filter(r => r.id !== id);
+        saveState();
+        renderReminders();
+      });
+
+      document.getElementById('btn-test-reminder').addEventListener('click', () => {
+        playChime();
+        showToast('🔔 Pengingat: Waktunya fokus pada tugas yang paling menghasilkan!', 'warn');
+      });
+
+      // PWA Install & Service Worker
+      let deferredPrompt = null;
+      const installBtn = document.getElementById('btn-install-pwa');
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        installBtn.classList.remove('hidden');
+      });
+      installBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') {
+          showToast('CuanFlow berhasil dipasang sebagai aplikasi!');
+        }
+        deferredPrompt = null;
+        installBtn.classList.add('hidden');
+      });
+      if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      }
+
+      // Check active reminders every minute
+      setInterval(() => {
+        const now = new Date();
+        const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        if (now.getSeconds() === 0) {
+          state.reminders.forEach(r => {
+            if (r.active && r.time === hhmm) {
+              playChime();
+              showToast(`🔔 [${r.time}] ${r.text}`, 'warn');
+            }
+          });
+        }
+      }, 1000);
+    });
+  </script>
+</body>
+</html>

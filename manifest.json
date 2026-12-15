@@ -1,0 +1,17 @@
+{
+  "name": "CuanFlow — Dashboard Produktivitas & Penghasilan",
+  "short_name": "CuanFlow",
+  "description": "Dashboard motivasi penghasilan, deep work Pomodoro, tugas berprioritas, dan pelacak kebiasaan.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
